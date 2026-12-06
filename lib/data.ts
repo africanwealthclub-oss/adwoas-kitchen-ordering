@@ -1,0 +1,212 @@
+// Adwoa's Kitchen — SAMPLE demo data only. Not a real business.
+export type Category = "Breakfast" | "Mains" | "Grills" | "Drinks" | "Desserts";
+
+export interface Dish {
+  id: string;
+  name: string;
+  desc: string;
+  price: number; // GHS
+  category: Category;
+  tag?: string;
+  gradient: string; // warm CSS gradient tile (no external photos)
+}
+
+export const CATEGORIES: Category[] = ["Breakfast", "Mains", "Grills", "Drinks", "Desserts"];
+
+export const MENU: Dish[] = [
+  // Breakfast
+  { id: "b1", name: "Hausa Koko & Koose", desc: "Spiced millet porridge with bean cakes, groundnuts and sugar on the side.", price: 25, category: "Breakfast", gradient: "linear-gradient(135deg,#f6c177,#e08a3c)" },
+  { id: "b2", name: "Waakye Special", desc: "Rice and beans, spaghetti, gari, shito, egg and your choice of fish or chicken.", price: 45, category: "Breakfast", tag: "Most ordered", gradient: "linear-gradient(135deg,#e8a04c,#b4552d)" },
+  { id: "b3", name: "Full English Breakfast", desc: "Eggs any style, sausage, beans, toast and grilled tomato.", price: 65, category: "Breakfast", gradient: "linear-gradient(135deg,#f2b879,#c96f2e)" },
+  { id: "b4", name: "Oats & Fruit Bowl", desc: "Warm oats with banana, pawpaw, groundnuts and honey.", price: 38, category: "Breakfast", gradient: "linear-gradient(135deg,#eec27a,#d97742)" },
+  // Mains
+  { id: "m1", name: "Jollof Rice & Chicken", desc: "Smoky party jollof with grilled chicken, salad and fried plantain.", price: 70, category: "Mains", tag: "Most ordered", gradient: "linear-gradient(135deg,#e96832,#a83a1d)" },
+  { id: "m2", name: "Groundnut Soup & Omotuo", desc: "Rich groundnut soup with chicken, served with soft rice balls.", price: 65, category: "Mains", gradient: "linear-gradient(135deg,#d98a4b,#8f4a1f)" },
+  { id: "m3", name: "Light Soup & Fufu", desc: "Light tomato soup with goat meat and your choice of fufu or banku.", price: 60, category: "Mains", gradient: "linear-gradient(135deg,#eab676,#b45a2a)" },
+  { id: "m4", name: "Fried Rice & Grilled Fish", desc: "Vegetable fried rice with grilled tilapia and pepper sauce.", price: 75, category: "Mains", gradient: "linear-gradient(135deg,#e07a3f,#93391a)" },
+  { id: "m5", name: "Banku & Tilapia", desc: "Banku with whole grilled tilapia, pepper and shito.", price: 80, category: "Mains", tag: "Chef's pick", gradient: "linear-gradient(135deg,#dd8a4a,#7c3f1c)" },
+  // Grills
+  { id: "g1", name: "Grilled Tilapia (Whole)", desc: "Charcoal-grilled tilapia with yam chips and fresh pepper.", price: 90, category: "Grills", gradient: "linear-gradient(135deg,#e96832,#7a2e14)" },
+  { id: "g2", name: "Chicken Wings Platter", desc: "Six sticky grilled wings with chips and coleslaw.", price: 85, category: "Grills", gradient: "linear-gradient(135deg,#f09a52,#a84a22)" },
+  { id: "g3", name: "Beef Kebab & Chips", desc: "Smoky beef kebabs with chips, onions and spicy sauce.", price: 70, category: "Grills", gradient: "linear-gradient(135deg,#e58e4e,#8a3d16)" },
+  { id: "g4", name: "Mixed Grill Platter", desc: "Tilapia, chicken and kebab with yam chips — made to share.", price: 150, category: "Grills", tag: "For two", gradient: "linear-gradient(135deg,#d97a38,#6e2f12)" },
+  // Drinks
+  { id: "d1", name: "Fresh Sobolo", desc: "Chilled hibiscus drink with ginger and pineapple.", price: 15, category: "Drinks", gradient: "linear-gradient(135deg,#c94f5e,#7c2430)" },
+  { id: "d2", name: "Palm Wine (Bottle)", desc: "Fresh palm wine, served chilled.", price: 20, category: "Drinks", gradient: "linear-gradient(135deg,#e8c07a,#a87b2e)" },
+  { id: "d3", name: "Fresh Fruit Juice", desc: "Pineapple, orange or watermelon — pressed to order.", price: 22, category: "Drinks", gradient: "linear-gradient(135deg,#f2b04e,#d2691e)" },
+  { id: "d4", name: "Bottled Water", desc: "Chilled 750ml bottled water.", price: 8, category: "Drinks", gradient: "linear-gradient(135deg,#e8d9b8,#b89b5e)" },
+  // Desserts
+  { id: "s1", name: "Boflot & Chocolate Sauce", desc: "Warm puff-puff with chocolate dipping sauce.", price: 30, category: "Desserts", gradient: "linear-gradient(135deg,#e0a05a,#8a5a24)" },
+  { id: "s2", name: "Fruit Salad Bowl", desc: "Pawpaw, pineapple, banana and watermelon with yoghurt.", price: 35, category: "Desserts", gradient: "linear-gradient(135deg,#f2c14e,#d2691e)" },
+  { id: "s3", name: "Ice Cream (2 scoops)", desc: "Vanilla, chocolate or strawberry, with a wafer.", price: 28, category: "Desserts", gradient: "linear-gradient(135deg,#f6d8a8,#d98a4b)" },
+];
+
+export type OrderStatus = 0 | 1 | 2 | 3; // Received, Preparing, On its way/Ready, Delivered/Collected
+
+export interface CartItem {
+  dishId: string;
+  qty: number;
+  note: string;
+}
+
+export interface Order {
+  id: string; // e.g. AK-1001
+  customerName: string;
+  phone: string;
+  items: CartItem[];
+  subtotal: number;
+  deliveryFee: number;
+  total: number;
+  fulfilment: "delivery" | "pickup";
+  address?: string;
+  area?: string;
+  pickupTime?: string;
+  payment: "momo" | "card" | "cash";
+  momoNumber?: string;
+  status: OrderStatus;
+  placedAt: string; // ISO
+  isSample?: boolean;
+}
+
+export const DELIVERY_AREAS = ["Osu", "East Legon", "Airport City", "Labone", "Cantonments", "Dzorwulu", "Kokomlemle"];
+export const DELIVERY_FEE = 10;
+export const PICKUP_SLOTS = ["12:00 – 12:30", "12:30 – 13:00", "13:00 – 13:30", "18:00 – 18:30", "18:30 – 19:00", "19:00 – 19:30"];
+
+export const STATUS_LABELS_DELIVERY = ["Received", "Preparing", "On its way", "Delivered"];
+export const STATUS_LABELS_PICKUP = ["Received", "Preparing", "Ready for pickup", "Collected"];
+
+export function statusLabels(o: Order): string[] {
+  return o.fulfilment === "pickup" ? STATUS_LABELS_PICKUP : STATUS_LABELS_DELIVERY;
+}
+
+export function ghs(n: number): string {
+  return "GH₵" + n.toFixed(2).replace(/\.00$/, "");
+}
+
+export const ORDERS_KEY = "adwoa-orders";
+export const SOLDOUT_KEY = "adwoa-soldout";
+export const CART_KEY = "adwoa-cart";
+export const ORDER_SEQ_KEY = "adwoa-order-seq";
+
+export function loadOrders(): Order[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(ORDERS_KEY);
+    if (raw) return JSON.parse(raw) as Order[];
+  } catch {
+    /* ignore */
+  }
+  const seed = seedOrders();
+  try {
+    localStorage.setItem(ORDERS_KEY, JSON.stringify(seed));
+  } catch {
+    /* ignore */
+  }
+  return seed;
+}
+
+export function saveOrders(orders: Order[]) {
+  try {
+    localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function nextOrderNumber(): string {
+  let seq = 1001;
+  try {
+    const raw = localStorage.getItem(ORDER_SEQ_KEY);
+    if (raw) seq = parseInt(raw, 10) + 1;
+    localStorage.setItem(ORDER_SEQ_KEY, String(seq));
+  } catch {
+    /* ignore */
+  }
+  return "AK-" + seq;
+}
+
+function seedOrders(): Order[] {
+  const now = Date.now();
+  return [
+    {
+      id: "AK-1001",
+      customerName: "Ama Serwaa",
+      phone: "024 412 8890",
+      items: [
+        { dishId: "m1", qty: 2, note: "no pepper on one" },
+        { dishId: "d1", qty: 2, note: "" },
+      ],
+      subtotal: 170,
+      deliveryFee: 10,
+      total: 180,
+      fulfilment: "delivery",
+      address: "12 Mango Street, Osu",
+      area: "Osu",
+      payment: "momo",
+      momoNumber: "024 412 8890",
+      status: 1,
+      placedAt: new Date(now - 22 * 60000).toISOString(),
+      isSample: true,
+    },
+    {
+      id: "AK-1002",
+      customerName: "Kwame Mensah",
+      phone: "055 901 2345",
+      items: [
+        { dishId: "g1", qty: 1, note: "extra plantain" },
+        { dishId: "d3", qty: 1, note: "" },
+      ],
+      subtotal: 112,
+      deliveryFee: 0,
+      total: 112,
+      fulfilment: "pickup",
+      pickupTime: "13:00 – 13:30",
+      payment: "card",
+      status: 0,
+      placedAt: new Date(now - 6 * 60000).toISOString(),
+      isSample: true,
+    },
+    {
+      id: "AK-1003",
+      customerName: "Efua Danso",
+      phone: "020 777 4411",
+      items: [
+        { dishId: "b2", qty: 1, note: "" },
+        { dishId: "s1", qty: 2, note: "" },
+        { dishId: "d4", qty: 2, note: "" },
+      ],
+      subtotal: 121,
+      deliveryFee: 10,
+      total: 131,
+      fulfilment: "delivery",
+      address: "Plot 8, Jungle Road, East Legon",
+      area: "East Legon",
+      payment: "cash",
+      status: 2,
+      placedAt: new Date(now - 48 * 60000).toISOString(),
+      isSample: true,
+    },
+  ];
+}
+
+export function loadSoldOut(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(SOLDOUT_KEY);
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSoldOut(ids: string[]) {
+  try {
+    localStorage.setItem(SOLDOUT_KEY, JSON.stringify(ids));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function dishById(id: string): Dish | undefined {
+  return MENU.find((d) => d.id === id);
+}
