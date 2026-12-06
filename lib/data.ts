@@ -114,10 +114,24 @@ export function saveOrders(orders: Order[]) {
 }
 
 export function nextOrderNumber(): string {
-  let seq = 1001;
+  // Seeded sample orders already use AK-1001..AK-1003, so a new order must
+  // never reuse one of those IDs. Derive the next number from the highest
+  // ID already in use (existing orders or the stored counter), starting
+  // after the highest seeded ID.
+  let maxSeen = 1003;
   try {
+    const orders = loadOrders();
+    for (const o of orders) {
+      const m = /^AK-(\d+)$/.exec(o.id);
+      if (m) maxSeen = Math.max(maxSeen, parseInt(m[1], 10));
+    }
     const raw = localStorage.getItem(ORDER_SEQ_KEY);
-    if (raw) seq = parseInt(raw, 10) + 1;
+    if (raw) maxSeen = Math.max(maxSeen, parseInt(raw, 10));
+  } catch {
+    /* ignore */
+  }
+  const seq = maxSeen + 1;
+  try {
     localStorage.setItem(ORDER_SEQ_KEY, String(seq));
   } catch {
     /* ignore */
