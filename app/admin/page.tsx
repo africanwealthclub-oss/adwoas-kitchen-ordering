@@ -14,6 +14,7 @@ import {
   type OrderStatus,
 } from "@/lib/data";
 import StatusTracker from "@/components/StatusTracker";
+import { LogoMark } from "@/components/Logo";
 
 const DEMO_EMAIL = "demo@adwoaskitchen.com";
 const DEMO_PASSWORD = "demo123";
@@ -110,7 +111,7 @@ export default function AdminPage() {
         <div className="sample-banner">SAMPLE DEMO — Adwoa&apos;s Kitchen is not a real restaurant</div>
         <main className="wrap" style={{ paddingTop: 40 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-            <span className="logo-badge" aria-hidden="true">AK</span>
+            <LogoMark />
             <h1 style={{ margin: 0 }}>Restaurant admin</h1>
           </div>
           <p className="muted">Adwoa&apos;s Kitchen — orders board &amp; menu management (demo).</p>
@@ -149,7 +150,7 @@ export default function AdminPage() {
       <main className="wrap-wide" style={{ paddingTop: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span className="logo-badge" aria-hidden="true">AK</span>
+            <LogoMark />
             <div>
               <h1 style={{ margin: 0 }}>Orders board</h1>
               <p className="muted" style={{ margin: 0 }}>Adwoa&apos;s Kitchen — {newOrders.length} new order{newOrders.length === 1 ? "" : "s"} waiting</p>

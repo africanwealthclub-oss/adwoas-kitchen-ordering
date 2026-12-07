@@ -19,6 +19,7 @@ import {
   type Order,
 } from "@/lib/data";
 import StatusTracker from "@/components/StatusTracker";
+import { LogoLockup, LogoMark } from "@/components/Logo";
 
 type View = "menu" | "checkout" | "confirmation";
 
@@ -231,14 +232,13 @@ export default function Home() {
       <header className="site-header">
         <div className="site-header-inner">
           <a href="/" aria-label="Adwoa's Kitchen — home" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
-            <span className="logo-badge" aria-hidden="true">AK</span>
-            <span className="logo-wordmark">Adwoa&apos;s<small>Osu · Accra</small></span>
+            <LogoLockup />
           </a>
           <span className="header-spacer" />
           <a className="header-link" href="/customer">My orders</a>
           {cartCount > 0 && (
             <button className="btn-ghost btn-small" onClick={() => setView("checkout")} aria-label={`View order, ${cartCount} items, ${ghs(total)}`}>
-              Order · {ghs(total)}
+              My order · {ghs(total)}
             </button>
           )}
         </div>
@@ -249,11 +249,12 @@ export default function Home() {
         <img className="hero-photo" src={HERO_PHOTO} alt="" />
         <div className="hero-overlay" aria-hidden="true" />
         <div className="hero-inner">
-          <div className="hero-eyebrow">Ghanaian + Continental · Osu, Accra</div>
-          <h1 id="hero-heading">Good food, from our kitchen to your door.</h1>
+          <div className="hero-eyebrow">Home-style Ghanaian + Continental · Osu, Accra</div>
+          <h1 id="hero-heading">Fresh from our kitchen, made for sharing.</h1>
           <p>
-            Jollof, banku &amp; tilapia, grills and fresh juices — order online, pay with
-            Mobile Money, and track your food live.
+            Smoky jollof, banku &amp; tilapia, grills and fresh juices — cooked to
+            order, delivered hot, and made for sharing. Pay with Mobile Money and
+            track your food live.
           </p>
           <div className="hero-toggle" role="group" aria-label="Delivery or pickup">
             <button type="button" aria-pressed={fulfilment === "delivery"} onClick={() => setFulfilment("delivery")}>
@@ -264,7 +265,7 @@ export default function Home() {
             </button>
           </div>
           <button className="btn btn-dark" style={{ maxWidth: 260 }} onClick={() => jumpTo("Breakfast")}>
-            Order online
+            See what&apos;s cooking
           </button>
           <p className="hero-meta">
             Adwoa&apos;s Kitchen — open today 8:00 – 21:00 · Delivery 45–60 min · Pickup about 25 min
@@ -325,7 +326,7 @@ export default function Home() {
                         <div className="dish-actions">
                           {qty === 0 ? (
                             <button className="btn" onClick={() => addDish(dish)} aria-label={`Add ${dish.name} to order`}>
-                              + Add
+                              + Add to my order
                             </button>
                           ) : (
                             <div>
@@ -382,12 +383,18 @@ export default function Home() {
           </section>
         )}
 
-        <footer style={{ marginTop: 36, textAlign: "center" }}>
-          <p className="muted">Adwoa&apos;s Kitchen — SAMPLE demo restaurant, Osu, Accra.</p>
-          <p className="muted">Open Mon–Sun, 8:00 – 21:00 · Delivery across Osu, East Legon, Airport City, Labone, Cantonments, Dzorwulu &amp; Kokomlemle.</p>
-          <p className="muted" style={{ fontSize: 12 }}>Demo only: no real food is ordered and no real payment is taken.</p>
-        </footer>
       </main>
+
+      {/* Brand footer — deep-green band, dark logo variant, warm sign-off */}
+      <footer className="brand-footer">
+        <div className="brand-stripe" aria-hidden="true" />
+        <div className="brand-footer-inner">
+          <LogoLockup variant="dark" size={48} />
+          <p className="brand-footer-tagline">Cooked fresh in Osu, made for sharing.</p>
+          <p>Open Mon–Sun, 8:00 – 21:00 · Delivery across Osu, East Legon, Airport City, Labone, Cantonments, Dzorwulu &amp; Kokomlemle.</p>
+          <p className="brand-footer-note">Adwoa&apos;s Kitchen — SAMPLE demo restaurant. Demo only: no real food is ordered and no real payment is taken.</p>
+        </div>
+      </footer>
 
       {/* Fixed cart bar */}
       {cartCount > 0 && view === "menu" && (
@@ -400,7 +407,7 @@ export default function Home() {
               <div className="price">{ghs(total)}</div>
             </div>
             <button className="btn" style={{ flex: 1 }} onClick={() => setView("checkout")}>
-              View order · {fulfilment === "delivery" ? "Delivery" : "Pickup"}
+              See my order · {fulfilment === "delivery" ? "Delivery" : "Pickup"}
             </button>
           </div>
         </div>
@@ -422,12 +429,14 @@ export default function Home() {
             ref={modalRef}
             tabIndex={-1}
           >
+            <div className="modal-stripe" aria-hidden="true" />
             <div className="modal-head">
               <div>
                 <div className="modal-steps">CHECKOUT</div>
                 <h2 id="checkout-heading">Your order</h2>
-                <p className="muted" style={{ margin: "4px 0 0" }}>No account needed — just your name and phone.</p>
+                <p className="muted" style={{ margin: "4px 0 0" }}>No account needed — just tell us who it&apos;s for and where it&apos;s going.</p>
               </div>
+              <LogoMark size={44} />
               <button type="button" className="modal-close" onClick={closeModal} aria-label="Close checkout">×</button>
             </div>
 
@@ -557,7 +566,7 @@ export default function Home() {
               <div className="card" role="alert" style={{ borderColor: "var(--danger)", background: "var(--danger-soft)" }}>{formError}</div>
             )}
             <button className="btn" onClick={placeOrder} disabled={placing || cart.length === 0}>
-              {placing ? "Placing your order…" : `Confirm order · ${ghs(total)}`}
+              {placing ? "Placing your order…" : `Place my order · ${ghs(total)}`}
             </button>
             <p className="muted" style={{ textAlign: "center" }}>Demo checkout — no real payment is taken and no food is actually ordered.</p>
           </div>
@@ -575,9 +584,11 @@ export default function Home() {
             ref={modalRef}
             tabIndex={-1}
           >
+            <div className="modal-stripe" aria-hidden="true" />
             <div style={{ textAlign: "center", marginBottom: 20 }}>
+              <LogoMark size={48} />
               <div className="confirm-check" aria-hidden="true">✓</div>
-              <h2 id="confirm-heading" style={{ margin: "8px 0 4px" }}>Order confirmed</h2>
+              <h2 id="confirm-heading" style={{ margin: "8px 0 4px" }}>It&apos;s cooking — thank you!</h2>
               <p className="muted" style={{ margin: 0 }}>
                 {displayOrder.payment === "cash"
                   ? "Pay cash when your food arrives."
@@ -628,7 +639,7 @@ export default function Home() {
               </div>
             </div>
 
-            <button className="btn" onClick={closeConfirmation}>Back to menu</button>
+            <button className="btn" onClick={closeConfirmation}>Back to the menu</button>
             <p className="muted" style={{ textAlign: "center", marginTop: 14 }}>
               We will call {displayOrder.phone} if anything changes.{" "}
               <a href="/customer">Track this order anytime in My orders.</a>
