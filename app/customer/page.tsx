@@ -5,6 +5,8 @@ import {
   CART_KEY,
   dishById,
   ghs,
+  itemDetail,
+  itemUnitPrice,
   loadOrders,
   saveOrders,
   statusLabels,
@@ -111,10 +113,11 @@ function OrderCard({
       <div style={{ margin: "10px 0" }}>
         {order.items.map((item) => {
           const dish = dishById(item.dishId);
+          const detail = itemDetail(item);
           return (
-            <div key={item.dishId} style={{ fontSize: 14, padding: "3px 0" }}>
-              {item.qty} × {dish?.name ?? item.dishId}
-              {item.note && <span className="muted"> — note: {item.note}</span>}
+            <div key={item.dishId + (item.key ?? "")} style={{ fontSize: 14, padding: "3px 0" }}>
+              {item.qty} × {dish?.name ?? item.dishId} · {ghs(itemUnitPrice(item) * item.qty)}
+              {detail && <span className="muted"> — {detail}</span>}
             </div>
           );
         })}

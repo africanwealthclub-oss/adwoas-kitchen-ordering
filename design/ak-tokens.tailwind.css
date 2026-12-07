@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* AK Brand · Light */
+@theme static {
+  --color-cream: #FFF8EF;
+  --color-terracotta: #E96832;
+  --color-accent-strong: #C2481A;
+  --color-green: #234E3A;
+  --color-gold: #D9A441;
+  --color-ink: #241A12;
+  --color-muted: #6F6257;
+  --color-line: #EFE6DA;
+  --color-bg: #FFFFFF;
+  --radius-card: 20px;
+  --radius-pill: 999px;
+}
+/* AK Brand · Dark */
+[data-ak-brand="Dark"] {
+  --color-cream: #2E241B;
+  --color-terracotta: #E96832;
+  --color-accent-strong: #E96832;
+  --color-green: #234E3A;
+  --color-gold: #D9A441;
+  --color-ink: #FFF8EF;
+  --color-muted: #D8C9B8;
+  --color-line: #4A3F34;
+  --color-bg: #17100A;
+  --radius-card: 20px;
+  --radius-pill: 999px;
+}
