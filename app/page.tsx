@@ -284,7 +284,7 @@ export default function Home() {
           <span>Osu, Accra</span>
           <span aria-hidden="true">·</span>
           <span>Delivery 45–60 min</span>
-          <span className="topbar-right">Minimum order {ghs(MIN_ORDER)}</span>
+          <span className="topbar-right">{"Minimum order " + ghs(MIN_ORDER)}</span>
         </div>
       </div>
 
@@ -305,7 +305,7 @@ export default function Home() {
           <button
             className="bag-btn"
             onClick={() => setView("cart")}
-            aria-label={cartCount > 0 ? `View your order, ${cartCount} items, ${ghs(total)}` : "Your order is empty"}
+            aria-label={cartCount > 0 ? `View your order, ${cartCount} item${cartCount === 1 ? "" : "s"}, ${ghs(total)}` : "Your order is empty"}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M6 7h12l1 13H5L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" />
@@ -660,8 +660,9 @@ export default function Home() {
       {/* ---------------- Customise modal ---------------- */}
       {view === "customise" && customDish && (
         <div className="modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setView("menu"); }}>
-          <div className="modal-panel" role="dialog" aria-modal="true" aria-labelledby="customise-heading" ref={modalRef} tabIndex={-1}>
+          <div className="modal-panel modal-panel-customise" role="dialog" aria-modal="true" aria-labelledby="customise-heading" ref={modalRef} tabIndex={-1}>
             <div className="modal-stripe" aria-hidden="true" />
+            <div className="modal-scroll">
             <div className="modal-head">
               <div>
                 <div className="modal-steps">MAKE IT YOURS</div>
@@ -670,7 +671,7 @@ export default function Home() {
               </div>
               <button type="button" className="modal-close" onClick={() => setView("menu")} aria-label="Close">×</button>
             </div>
-            <div className="dish-photo" style={{ background: customDish.gradient, marginTop: 16 }}>
+            <div className="dish-photo modal-photo" style={{ background: customDish.gradient, marginTop: 16 }}>
               <img src={customDish.photo} alt={customDish.name} width={800} height={600} />
               {customDish.notes && <span className="tag" style={{ top: "auto", bottom: 10 }}>{customDish.notes}</span>}
             </div>
@@ -714,9 +715,12 @@ export default function Home() {
               <button className="btn-ghost qty-btn" onClick={() => setCustomQty((q) => q + 1)} aria-label="One more">+</button>
               <span className="price" style={{ marginLeft: "auto" }}>{ghs(customUnit * customQty)}</span>
             </div>
-            <button className="btn" onClick={addCustomised}>
-              Add to my order · {ghs(customUnit * customQty)}
-            </button>
+            </div>
+            <div className="modal-footer">
+              <button className="btn" onClick={addCustomised}>
+                Add to my order · {ghs(customUnit * customQty)}
+              </button>
+            </div>
           </div>
         </div>
       )}

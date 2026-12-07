@@ -93,7 +93,11 @@ img { display: block; max-width: 100%; }
 button { font-family: inherit; cursor: pointer; }
 input, select, textarea { font-family: inherit; font-size: 16px; }
 
-:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--accent-strong); border-radius: 4px; }
+/* A5: focus must stay obvious inside dialogs too — the panel itself has
+   outline:none (programmatic focus only), but every interactive element
+   inside a modal/drawer keeps the high-contrast double ring. */
+.modal-panel :focus-visible, .drawer :focus-visible { outline: 3px solid var(--accent-strong); outline-offset: 2px; box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--accent-strong); }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -215,8 +219,11 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 .hero-card {
   position: relative; z-index: 3; background: #fff; border-radius: var(--radius-lg);
   box-shadow: var(--shadow-pop); padding: 24px; width: 100%;
+  /* A1: .hero2-inner sets cream text for the dark photo side; the white
+     card must reset to dark ink or its heading is cream-on-white. */
+  color: var(--ink);
 }
-.hero-card h2 { font-size: 22px; }
+.hero-card h2 { font-size: 22px; color: var(--ink); }
 .hero-card-toggle { display: flex; gap: 8px; margin: 14px 0; }
 .hero-card-toggle button {
   flex: 1; padding: 11px 10px; border-radius: var(--radius-pill); border: none;
@@ -362,6 +369,9 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .footer-inner h3 { font-family: var(--font-body); font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 12px; color: var(--cream); }
 .footer-inner a { display: block; color: rgba(255, 248, 239, 0.85); text-decoration: none; font-size: 14px; margin-bottom: 8px; }
+/* A3: footer Legal items are spans, not links — without block display they
+   run together as one unspaced sentence. */
+.footer-inner nav span { display: block; margin-bottom: 8px; }
 .footer-inner a:hover { color: #fff; text-decoration: underline; }
 .footer-inner p, .footer-inner span { font-size: 14px; color: rgba(255, 248, 239, 0.85); }
 .brand-footer-tagline { font-family: var(--font-display); font-size: 20px; color: var(--cream); margin: 14px 0 8px; }
@@ -406,6 +416,18 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 @keyframes panel-in { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .modal-stripe { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #e96832, #d9a441 50%, #234e3a); margin: -24px -24px 20px; }
+/* A2: customise modal — the panel is a flex column capped at the viewport,
+   the middle scrolls, and the action footer is pinned to the bottom so the
+   "Add to my order" button is always visible without scrolling the modal. */
+.modal-panel-customise { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); overflow: hidden; }
+.modal-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.modal-photo { aspect-ratio: 16 / 9; }
+.modal-photo img { height: 100%; }
+.modal-footer {
+  flex: 0 0 auto; margin: 14px -24px -24px; padding: 12px 24px 24px;
+  background: #fff; border-top: 1px solid var(--line);
+}
+.modal-footer .btn { margin: 0; }
 .modal-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .modal-head h2 { font-size: 26px; }
 .modal-steps { font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: var(--accent-dark); margin-bottom: 4px; }

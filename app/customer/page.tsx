@@ -25,8 +25,10 @@ const DEMO_PASSWORD = "demo123";
 
 export default function CustomerPage() {
   const [loggedIn, setLoggedIn] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  /* A4: fields are genuinely pre-filled with the demo credentials (real
+     values, not placeholders that only look filled). */
+  const [email, setEmail] = useState(DEMO_EMAIL);
+  const [password, setPassword] = useState(DEMO_PASSWORD);
   const [loginError, setLoginError] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
   const [reordered, setReordered] = useState<string | null>(null);
@@ -47,6 +49,15 @@ export default function CustomerPage() {
     } else {
       setLoginError("Email or password incorrect. Use the demo details shown on this page.");
     }
+  }
+
+  /* A4: one-click demo login — signs in as the demo account immediately,
+     no typing needed. */
+  function demoLogin() {
+    setEmail(DEMO_EMAIL);
+    setPassword(DEMO_PASSWORD);
+    setLoginError("");
+    setLoggedIn(true);
   }
 
   function reorder(order: Order) {
@@ -78,14 +89,15 @@ export default function CustomerPage() {
           >
             <div className="field">
               <label htmlFor="email">Email</label>
-              <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="demo@adwoaskitchen.com" autoComplete="email" />
+              <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" autoComplete="email" />
             </div>
             <div className="field">
               <label htmlFor="password">Password</label>
-              <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="demo123" autoComplete="current-password" />
+              <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" autoComplete="current-password" />
             </div>
             {loginError && <p role="alert" style={{ color: "var(--danger)" }}>{loginError}</p>}
             <button className="btn" type="submit">Sign in</button>
+            <button className="btn-ghost" type="button" style={{ marginTop: 8 }} onClick={demoLogin}>Demo login</button>
           </form>
           <div className="card" style={{ background: "var(--accent-soft)" }}>
             <strong>Demo login</strong>
