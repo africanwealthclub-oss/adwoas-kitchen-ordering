@@ -1,5 +1,9 @@
 "use client";
 
+/* Adwoa's Kitchen — v2 homepage (rebuilt 7 Dec 2026 from adwoa-v2.figcraft).
+   Public menu + order flow. All ordering happens in popup modals/drawer,
+   never on separate pages. Prices in GH₵ only. SAMPLE demo. */
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CART_KEY,
@@ -54,14 +58,12 @@ export default function Home() {
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
   const [liveOrder, setLiveOrder] = useState<Order | null>(null);
 
-  // Customise modal state
   const [customDish, setCustomDish] = useState<Dish | null>(null);
   const [customSize, setCustomSize] = useState<Size>("Regular");
   const [customExtras, setCustomExtras] = useState<string[]>([]);
   const [customQty, setCustomQty] = useState(1);
   const [customNote, setCustomNote] = useState("");
 
-  // Checkout form
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -72,7 +74,6 @@ export default function Home() {
   const [formError, setFormError] = useState("");
   const [placing, setPlacing] = useState(false);
 
-  // Newsletter + catering (demo forms, stored locally only)
   const [newsEmail, setNewsEmail] = useState("");
   const [newsDone, setNewsDone] = useState(false);
   const [catName, setCatName] = useState("");
@@ -96,8 +97,7 @@ export default function Home() {
     const onStorage = (e: StorageEvent) => {
       if (e.key === "adwoa-soldout") setSoldOut(loadSoldOut());
       if (e.key === "adwoa-orders" && placedOrder) {
-        const orders = loadOrders();
-        const updated = orders.find((o) => o.id === placedOrder.id);
+        const updated = loadOrders().find((o) => o.id === placedOrder.id);
         if (updated) setLiveOrder(updated);
       }
     };
@@ -114,8 +114,7 @@ export default function Home() {
   }, [cart]);
 
   /* Overlay behaviour: lock body scroll, focus the panel, Esc closes,
-     Tab cycles inside the panel. Applies to customise, cart, checkout,
-     confirmation. */
+     Tab cycles inside the panel (focus trap). */
   useEffect(() => {
     if (view === "menu") return;
     lastFocusRef.current = document.activeElement as HTMLElement | null;
@@ -150,16 +149,11 @@ export default function Home() {
       document.removeEventListener("keydown", onKey);
       lastFocusRef.current?.focus();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
 
-  const visibleMenu = useMemo(
-    () => MENU.filter((d) => !soldOut.includes(d.id)),
-    [soldOut]
-  );
-  const soldOutDishes = useMemo(
-    () => MENU.filter((d) => soldOut.includes(d.id)),
-    [soldOut]
-  );
+  const visibleMenu = useMemo(() => MENU.filter((d) => !soldOut.includes(d.id)), [soldOut]);
+  const soldOutDishes = useMemo(() => MENU.filter((d) => soldOut.includes(d.id)), [soldOut]);
   const shownDishes = useMemo(
     () => (category === "All" ? visibleMenu : visibleMenu.filter((d) => d.category === category)),
     [visibleMenu, category]
@@ -187,22 +181,12 @@ export default function Home() {
       const existing = c.find((i) => (i.key ?? cartKey(i.dishId, i.size, i.extras)) === key);
       if (existing) {
         return c.map((i) =>
-          (i.key ?? cartKey(i.dishId, i.size, i.extras)) === key
-            ? { ...i, qty: i.qty + customQty }
-            : i
+          (i.key ?? cartKey(i.dishId, i.size, i.extras)) === key ? { ...i, qty: i.qty + customQty } : i
         );
       }
       return [
         ...c,
-        {
-          dishId: customDish.id,
-          qty: customQty,
-          note: customNote.trim(),
-          key,
-          size: customSize,
-          extras: customExtras,
-          unitPrice: unit,
-        },
+        { dishId: customDish.id, qty: customQty, note: customNote.trim(), key, size: customSize, extras: customExtras, unitPrice: unit },
       ];
     });
     setView("cart");
@@ -211,9 +195,7 @@ export default function Home() {
   function changeQty(key: string, delta: number) {
     setCart((c) =>
       c
-        .map((i) =>
-          (i.key ?? cartKey(i.dishId, i.size, i.extras)) === key ? { ...i, qty: i.qty + delta } : i
-        )
+        .map((i) => ((i.key ?? cartKey(i.dishId, i.size, i.extras)) === key ? { ...i, qty: i.qty + delta } : i))
         .filter((i) => i.qty > 0)
     );
   }
@@ -230,9 +212,7 @@ export default function Home() {
     setFormError("");
     if (cart.length === 0) return;
     if (subtotal < MIN_ORDER) {
-      setFormError(
-        `Minimum order is ${ghs(MIN_ORDER)}. Add ${ghs(MIN_ORDER - subtotal)} more to your order.`
-      );
+      setFormError(`Minimum order is ${ghs(MIN_ORDER)}. Add ${ghs(MIN_ORDER - subtotal)} more to your order.`);
       return;
     }
     if (!name.trim() || !phone.trim()) {
@@ -297,22 +277,20 @@ export default function Home() {
       <a className="skip-link" href="#menu">Skip to menu</a>
       <div className="sample-banner">SAMPLE DEMO — Adwoa&apos;s Kitchen is not a real restaurant</div>
 
-      {/* Slim top bar */}
       <div className="topbar">
         <div className="topbar-inner">
           <span>Open today 8:00 – 21:00</span>
-          <span className="topbar-sep" aria-hidden="true">·</span>
+          <span aria-hidden="true">·</span>
           <span>Osu, Accra</span>
-          <span className="topbar-sep" aria-hidden="true">·</span>
+          <span aria-hidden="true">·</span>
           <span>Delivery 45–60 min</span>
           <span className="topbar-right">Minimum order {ghs(MIN_ORDER)}</span>
         </div>
       </div>
 
-      {/* Sticky header: logo mark + short wordmark only */}
       <header className="site-header">
         <div className="site-header-inner">
-          <a href="/" aria-label="Adwoa's Kitchen — home" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
+          <a href="/" aria-label="Adwoa's Kitchen — home" style={{ display: "flex", alignItems: "center", textDecoration: "none" }}>
             <LogoLockup />
           </a>
           <nav className="main-nav" aria-label="Main">
@@ -333,57 +311,57 @@ export default function Home() {
               <path d="M6 7h12l1 13H5L6 7z" /><path d="M9 7a3 3 0 0 1 6 0" />
             </svg>
             <span aria-hidden="true">Bag</span>
-            {cartCount > 0 && <span className="bag-count">{cartCount}</span>}
+            {cartCount > 0 && <span className="bag-count bump" key={cartCount}>{cartCount}</span>}
           </button>
-          <button className="btn btn-small" style={{ width: "auto" }} onClick={() => scrollToId("menu")}>
-            Order Now
-          </button>
+          <button className="btn btn-small" onClick={() => scrollToId("menu")}>Order Now</button>
         </div>
       </header>
 
-      {/* Hero: full-bleed real food photo + overlapping order card */}
+      {/* Hero: full-bleed real food photo + overlapping order card (FigCraft frame 01) */}
       <section className="hero2" aria-labelledby="hero-heading">
         <img className="hero-photo" src={HERO_PHOTO} alt="A table of Ghanaian dishes at Adwoa's Kitchen" />
         <div className="hero-overlay" aria-hidden="true" />
         <div className="hero2-inner">
-          <p className="hero-eyebrow">Home-style Ghanaian + Continental · Osu, Accra</p>
-          <h1 id="hero-heading">Dinner that tastes like home.</h1>
-          <p className="hero2-sub">
-            Smoky jollof, banku &amp; tilapia, grills and fresh juices — cooked to
-            order, delivered hot, and made for sharing.
-          </p>
-        </div>
-        <div className="hero-card" role="group" aria-label="Choose delivery or pickup">
-          <div className="hero-card-toggle" role="group" aria-label="Delivery or pickup">
-            <button type="button" aria-pressed={fulfilment === "delivery"} onClick={() => setFulfilment("delivery")}>
-              Delivery · {ghs(DELIVERY_FEE)}
-            </button>
-            <button type="button" aria-pressed={fulfilment === "pickup"} onClick={() => setFulfilment("pickup")}>
-              Pickup · Free
-            </button>
+          <div>
+            <p className="hero-eyebrow">Home-style Ghanaian · Osu, Accra</p>
+            <h1 id="hero-heading">Dinner that tastes like home.</h1>
+            <p className="hero2-sub">
+              Smoky jollof, banku &amp; tilapia, grills and fresh juices — cooked to
+              order, delivered hot, and made for sharing.
+            </p>
           </div>
-          {fulfilment === "delivery" ? (
-            <label className="hero-card-field">
-              <span>Deliver to</span>
-              <select value={area} onChange={(e) => setArea(e.target.value)} aria-label="Delivery area">
-                {DELIVERY_AREAS.map((a) => (
-                  <option key={a} value={a}>{a}</option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <p className="hero-card-note">Pickup from our Osu kitchen — ready in about 25 minutes.</p>
-          )}
-          <button className="btn" onClick={() => scrollToId("menu")}>See what&apos;s cooking</button>
-          <p className="hero-card-meta">
-            {fulfilment === "delivery"
-              ? `Delivery 45–60 min · ${ghs(DELIVERY_FEE)} fee · Min order ${ghs(MIN_ORDER)}`
-              : "Pickup about 25 min · No fee · Min order " + ghs(MIN_ORDER)}
-          </p>
+          <div className="hero-card" role="group" aria-label="Choose delivery or pickup">
+            <h2>Delivery or pickup?</h2>
+            <div className="hero-card-toggle" role="group" aria-label="Delivery or pickup">
+              <button type="button" aria-pressed={fulfilment === "delivery"} onClick={() => setFulfilment("delivery")}>
+                Delivery · {ghs(DELIVERY_FEE)}
+              </button>
+              <button type="button" aria-pressed={fulfilment === "pickup"} onClick={() => setFulfilment("pickup")}>
+                Pickup · Free
+              </button>
+            </div>
+            {fulfilment === "delivery" ? (
+              <label className="hero-card-field">
+                <span>Deliver to</span>
+                <select value={area} onChange={(e) => setArea(e.target.value)} aria-label="Delivery area">
+                  {DELIVERY_AREAS.map((a) => (
+                    <option key={a} value={a}>{a}</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <p className="hero-card-note">Pickup from our Osu kitchen — ready in about 25 minutes.</p>
+            )}
+            <button className="btn" onClick={() => scrollToId("menu")}>See what&apos;s cooking</button>
+            <p className="hero-card-meta">
+              {fulfilment === "delivery"
+                ? `Delivery 45–60 min · ${ghs(DELIVERY_FEE)} fee · Min order ${ghs(MIN_ORDER)}`
+                : "Pickup about 25 min · No fee · Min order " + ghs(MIN_ORDER)}
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* How it works / order-type strip */}
       <section className="how-strip" aria-label="How ordering works">
         <div className="how-inner">
           <div className="how-step"><span className="how-num" aria-hidden="true">1</span><div><strong>Pick your dishes</strong><span>Real photos, real prices, allergen notes on every dish.</span></div></div>
@@ -393,7 +371,6 @@ export default function Home() {
       </section>
 
       <main id="menu" className="menu-wrap2">
-        {/* Chef's Specials — horizontal scroller */}
         <section aria-labelledby="specials-heading">
           <div className="section-head">
             <div>
@@ -412,19 +389,21 @@ export default function Home() {
                 <div className="dish-body">
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                     <h3>{dish.name}</h3>
-                    <span className="price" style={{ whiteSpace: "nowrap" }}>{ghs(dish.price)}</span>
+                    <span className="price">{ghs(dish.price)}</span>
                   </div>
                   <p className="muted dish-desc">{dish.desc}</p>
-                  <button className="btn" onClick={() => openCustomise(dish)} aria-label={`Add ${dish.name} to order`}>
-                    + Add to my order
-                  </button>
+                  {dish.notes && <p className="dish-notes">{dish.notes}</p>}
+                  <div className="dish-actions">
+                    <button className="btn" onClick={() => openCustomise(dish)} aria-label={`Add ${dish.name} to order`}>
+                      + Add to my order
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}
           </div>
         </section>
 
-        {/* Menu — category pills + grid */}
         <section aria-labelledby="menu-heading" style={{ marginTop: 40 }}>
           <div className="section-head">
             <div>
@@ -435,24 +414,14 @@ export default function Home() {
           </div>
           <div className="tabs-row" role="group" aria-label="Menu categories">
             {(["All", ...CATEGORIES] as const).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                className="tab-pill"
-                aria-pressed={category === cat}
-                onClick={() => setCategory(cat)}
-              >
+              <button key={cat} type="button" className="tab-pill" aria-pressed={category === cat} onClick={() => setCategory(cat)}>
                 {cat}
               </button>
             ))}
           </div>
           <div className="dish-grid">
             {shownDishes.map((dish, idx) => (
-              <article
-                key={dish.id}
-                className="dish-card"
-                style={{ "--d": `${Math.min(idx, 8) * 60}ms` } as React.CSSProperties}
-              >
+              <article key={dish.id} className="dish-card" style={{ "--d": `${Math.min(idx, 8) * 60}ms` } as React.CSSProperties}>
                 <div className="dish-photo" style={{ background: dish.gradient }}>
                   <img src={dish.photo} alt={dish.name} loading="lazy" width={800} height={600} />
                   {dish.tag && <span className="tag">{dish.tag}</span>}
@@ -460,7 +429,7 @@ export default function Home() {
                 <div className="dish-body">
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
                     <h3>{dish.name}</h3>
-                    <span className="price" style={{ whiteSpace: "nowrap" }}>{ghs(dish.price)}</span>
+                    <span className="price">{ghs(dish.price)}</span>
                   </div>
                   <p className="muted dish-desc">{dish.desc}</p>
                   {dish.notes && <p className="dish-notes">{dish.notes}</p>}
@@ -637,13 +606,12 @@ export default function Home() {
         </section>
       </main>
 
-      {/* Footer: columns, locations, contact, hours */}
       <footer id="locations" className="site-footer">
         <div className="brand-stripe" aria-hidden="true" />
         <div className="footer-inner">
           <div className="footer-brand">
             <LogoLockup variant="dark" size={48} />
-            <p className="brand-footer-tagline" style={{ color: "var(--cream)" }}>Cooked fresh in Osu, made for sharing.</p>
+            <p className="brand-footer-tagline">Cooked fresh in Osu, made for sharing.</p>
             <p>Home-style Ghanaian and continental food, cooked to order in Osu, Accra.</p>
           </div>
           <nav aria-label="About">
@@ -673,13 +641,12 @@ export default function Home() {
         <p className="footer-copy">© 2026 Adwoa&apos;s Kitchen — SAMPLE demo restaurant. Not a real business.</p>
       </footer>
 
-      {/* Fixed cart bar */}
       {cartCount > 0 && view === "menu" && (
         <div className="cart-bar">
           <div className="cart-bar-inner">
             <div>
               <div style={{ fontWeight: 800 }}>
-                <span key={cartCount} className="cart-count">{cartCount} item{cartCount > 1 ? "s" : ""}</span>
+                <span key={cartCount} className="bag-count bump">{cartCount} item{cartCount > 1 ? "s" : ""}</span>
               </div>
               <div className="price">{ghs(total)}</div>
             </div>
@@ -757,14 +724,7 @@ export default function Home() {
       {/* ---------------- Cart drawer ---------------- */}
       {view === "cart" && (
         <div className="modal-backdrop drawer-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setView("menu"); }}>
-          <div
-            className="drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="cart-heading"
-            ref={modalRef}
-            tabIndex={-1}
-          >
+          <div className="drawer" role="dialog" aria-modal="true" aria-labelledby="cart-heading" ref={modalRef} tabIndex={-1}>
             <div className="modal-stripe" aria-hidden="true" />
             <div className="modal-head">
               <div>
@@ -792,11 +752,11 @@ export default function Home() {
                     return (
                       <div key={key} className="card cart-line">
                         <div style={{ display: "flex", gap: 12 }}>
-                          <img src={dish.photo} alt="" width={72} height={72} style={{ borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
+                          <img src={dish.photo} alt="" width={72} height={72} />
                           <div style={{ flex: 1 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                               <strong>{dish.name}</strong>
-                              <span className="price" style={{ whiteSpace: "nowrap" }}>{ghs(itemUnitPrice(item) * item.qty)}</span>
+                              <span className="price">{ghs(itemUnitPrice(item) * item.qty)}</span>
                             </div>
                             {detail && <div className="muted" style={{ fontSize: 13 }}>{detail}</div>}
                             <div className="muted" style={{ fontSize: 13 }}>{ghs(itemUnitPrice(item))} each</div>

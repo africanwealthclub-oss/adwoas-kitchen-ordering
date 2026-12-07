@@ -1,5 +1,10 @@
 "use client";
 
+/* Adwoa's Kitchen — v2 admin (rebuilt 7 Dec 2026 from adwoa-v2.figcraft).
+   KPI dashboard + orders table + menu management. Demo login is shown
+   on the page; login is demo-only with a generic error message. All
+   figures come from the real stored orders — nothing invented. */
+
 import { useEffect, useMemo, useState } from "react";
 import {
   MENU,
@@ -52,7 +57,7 @@ export default function AdminPage() {
       setLoggedIn(true);
       setLoginError("");
     } else {
-      setLoginError("Wrong demo login. Use the demo details shown on this page.");
+      setLoginError("Email or password incorrect. Use the demo details shown on this page.");
     }
   }
 
@@ -72,7 +77,6 @@ export default function AdminPage() {
     saveSoldOut(next);
   }
 
-  /* KPIs + chart data — computed from the real stored orders, nothing invented */
   const kpis = useMemo(() => {
     const today = new Date().toDateString();
     const todays = orders.filter((o) => new Date(o.placedAt).toDateString() === today);
@@ -114,7 +118,7 @@ export default function AdminPage() {
         <main className="wrap" style={{ paddingTop: 40 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
             <LogoMark />
-            <h1 style={{ margin: 0 }}>Restaurant admin</h1>
+            <h1 style={{ margin: 0, fontSize: 30 }}>Restaurant admin</h1>
           </div>
           <p className="muted">Adwoa&apos;s Kitchen — orders board &amp; menu management (demo).</p>
           <form
@@ -139,6 +143,7 @@ export default function AdminPage() {
             <strong>Demo login</strong>
             <p style={{ margin: "6px 0 0" }}>Email: <code>{DEMO_EMAIL}</code><br />Password: <code>{DEMO_PASSWORD}</code></p>
           </div>
+          <p><a href="/">← Back to menu</a></p>
         </main>
       </div>
     );
@@ -154,14 +159,13 @@ export default function AdminPage() {
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <LogoMark />
             <div>
-              <h1 style={{ margin: 0 }}>Orders board</h1>
+              <h1 style={{ margin: 0, fontSize: 30 }}>Orders board</h1>
               <p className="muted" style={{ margin: 0 }}>Adwoa&apos;s Kitchen — {newOrders.length} new order{newOrders.length === 1 ? "" : "s"} waiting</p>
             </div>
           </div>
           <button className="btn-ghost" onClick={() => setLoggedIn(false)}>Sign out</button>
         </div>
 
-        {/* KPI cards */}
         <div className="kpi-grid" aria-label="Today's figures">
           <div className="kpi-card" data-accent="true">
             <p className="kpi-label">Orders today</p>
@@ -185,7 +189,6 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Simple chart: orders by status + delivery vs pickup */}
         <div className="card" aria-label="Orders by status">
           <h2 style={{ margin: "0 0 4px", fontSize: 18, fontFamily: "var(--font-body)" }}>Orders by status</h2>
           <p className="muted" style={{ margin: "0 0 8px" }}>
@@ -210,7 +213,6 @@ export default function AdminPage() {
 
         <h2 style={{ fontSize: 20, margin: "24px 0 0" }}>Incoming orders</h2>
 
-        {/* Filters */}
         <div className="filter-bar" role="search" aria-label="Filter orders">
           <div className="field">
             <label htmlFor="order-search">Search by name, order number or phone</label>

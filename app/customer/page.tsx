@@ -1,5 +1,10 @@
 "use client";
 
+/* Adwoa's Kitchen — v2 customer "My orders" (rebuilt 7 Dec 2026).
+   Demo login (same credentials as admin, shown on the page) gates the
+   order list; each order shows live tracking and "Order this again",
+   which refills the public cart. */
+
 import { useEffect, useState } from "react";
 import {
   CART_KEY,
@@ -8,7 +13,6 @@ import {
   itemDetail,
   itemUnitPrice,
   loadOrders,
-  saveOrders,
   statusLabels,
   type CartItem,
   type Order,
@@ -16,7 +20,14 @@ import {
 import StatusTracker from "@/components/StatusTracker";
 import { LogoMark } from "@/components/Logo";
 
+const DEMO_EMAIL = "demo@adwoaskitchen.com";
+const DEMO_PASSWORD = "demo123";
+
 export default function CustomerPage() {
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
   const [reordered, setReordered] = useState<string | null>(null);
 
@@ -29,6 +40,15 @@ export default function CustomerPage() {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  function login() {
+    if (email.trim().toLowerCase() === DEMO_EMAIL && password === DEMO_PASSWORD) {
+      setLoggedIn(true);
+      setLoginError("");
+    } else {
+      setLoginError("Email or password incorrect. Use the demo details shown on this page.");
+    }
+  }
+
   function reorder(order: Order) {
     const cart: CartItem[] = order.items.map((i) => ({ ...i }));
     try {
@@ -37,6 +57,44 @@ export default function CustomerPage() {
       /* ignore */
     }
     setReordered(order.id);
+  }
+
+  if (!loggedIn) {
+    return (
+      <div>
+        <div className="sample-banner">SAMPLE DEMO — Adwoa&apos;s Kitchen is not a real restaurant</div>
+        <main className="wrap" style={{ paddingTop: 40 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+            <LogoMark />
+            <h1 style={{ margin: 0, fontSize: 30 }}>My orders</h1>
+          </div>
+          <p className="muted">Sign in with the demo account to see your orders and track them live.</p>
+          <form
+            className="card"
+            onSubmit={(e) => {
+              e.preventDefault();
+              login();
+            }}
+          >
+            <div className="field">
+              <label htmlFor="email">Email</label>
+              <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="demo@adwoaskitchen.com" autoComplete="email" />
+            </div>
+            <div className="field">
+              <label htmlFor="password">Password</label>
+              <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="demo123" autoComplete="current-password" />
+            </div>
+            {loginError && <p role="alert" style={{ color: "var(--danger)" }}>{loginError}</p>}
+            <button className="btn" type="submit">Sign in</button>
+          </form>
+          <div className="card" style={{ background: "var(--accent-soft)" }}>
+            <strong>Demo login</strong>
+            <p style={{ margin: "6px 0 0" }}>Email: <code>{DEMO_EMAIL}</code><br />Password: <code>{DEMO_PASSWORD}</code></p>
+          </div>
+          <p><a href="/">← Back to menu</a></p>
+        </main>
+      </div>
+    );
   }
 
   const active = orders.filter((o) => o.status < 3);
@@ -48,10 +106,10 @@ export default function CustomerPage() {
       <main className="wrap" style={{ paddingTop: 24 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <LogoMark />
-          <h1 style={{ margin: 0 }}>My orders</h1>
+          <h1 style={{ margin: 0, fontSize: 30 }}>My orders</h1>
         </div>
         <p className="muted">Live status of your orders from this browser — demo only, stored locally.</p>
-        <p><a href="/">← Back to menu</a></p>
+        <p><a href="/">← Back to menu</a> · <button className="btn-ghost btn-small" onClick={() => setLoggedIn(false)}>Sign out</button></p>
 
         {orders.length === 0 && (
           <div className="card">
