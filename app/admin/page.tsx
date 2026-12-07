@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   MENU,
   dishById,
@@ -18,6 +18,9 @@ import StatusTracker from "@/components/StatusTracker";
 const DEMO_EMAIL = "demo@adwoaskitchen.com";
 const DEMO_PASSWORD = "demo123";
 
+type StatusFilter = "all" | "0" | "1" | "2" | "3";
+type FulfilmentFilter = "all" | "delivery" | "pickup";
+
 export default function AdminPage() {
   const [loggedIn, setLoggedIn] = useState(false);
   const [email, setEmail] = useState("");
@@ -26,6 +29,9 @@ export default function AdminPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [soldOut, setSoldOut] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [fulfilmentFilter, setFulfilmentFilter] = useState<FulfilmentFilter>("all");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     setOrders(loadOrders());
@@ -63,26 +69,70 @@ export default function AdminPage() {
     saveSoldOut(next);
   }
 
+  /* KPIs + chart data — computed from the real stored orders, nothing invented */
+  const kpis = useMemo(() => {
+    const today = new Date().toDateString();
+    const todays = orders.filter((o) => new Date(o.placedAt).toDateString() === today);
+    const revenue = todays.reduce((s, o) => s + o.total, 0);
+    const newCount = orders.filter((o) => o.status === 0).length;
+    const avg = todays.length > 0 ? Math.round(revenue / todays.length) : 0;
+    return { total: todays.length, revenue, newCount, avg };
+  }, [orders]);
+
+  const byStatus = useMemo(() => {
+    const counts = [0, 1, 2, 3].map((s) => orders.filter((o) => o.status === s).length);
+    const max = Math.max(1, ...counts);
+    return { counts, max };
+  }, [orders]);
+
+  const byFulfilment = useMemo(() => {
+    const delivery = orders.filter((o) => o.fulfilment === "delivery");
+    const pickup = orders.filter((o) => o.fulfilment === "pickup");
+    return {
+      delivery: { n: delivery.length, revenue: delivery.reduce((s, o) => s + o.total, 0) },
+      pickup: { n: pickup.length, revenue: pickup.reduce((s, o) => s + o.total, 0) },
+    };
+  }, [orders]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (statusFilter !== "all" && o.status !== Number(statusFilter)) return false;
+      if (fulfilmentFilter !== "all" && o.fulfilment !== fulfilmentFilter) return false;
+      if (q && !`${o.id} ${o.customerName} ${o.phone}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [orders, statusFilter, fulfilmentFilter, search]);
+
   if (!loggedIn) {
     return (
       <div>
         <div className="sample-banner">SAMPLE DEMO — Adwoa&apos;s Kitchen is not a real restaurant</div>
         <main className="wrap" style={{ paddingTop: 40 }}>
-          <h1 style={{ margin: "0 0 4px" }}>Restaurant admin</h1>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+            <span className="logo-badge" aria-hidden="true">AK</span>
+            <h1 style={{ margin: 0 }}>Restaurant admin</h1>
+          </div>
           <p className="muted">Adwoa&apos;s Kitchen — orders board &amp; menu management (demo).</p>
-          <div className="card">
+          <form
+            className="card"
+            onSubmit={(e) => {
+              e.preventDefault();
+              login();
+            }}
+          >
             <div className="field">
               <label htmlFor="email">Email</label>
-              <input id="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="demo@adwoaskitchen.com" autoComplete="email" />
+              <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="demo@adwoaskitchen.com" autoComplete="email" />
             </div>
             <div className="field">
               <label htmlFor="password">Password</label>
               <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="demo123" autoComplete="current-password" />
             </div>
-            {loginError && <p style={{ color: "#c0392b" }}>{loginError}</p>}
-            <button className="btn" onClick={login}>Sign in</button>
-          </div>
-          <div className="card" style={{ background: "#fff1e8" }}>
+            {loginError && <p role="alert" style={{ color: "var(--danger)" }}>{loginError}</p>}
+            <button className="btn" type="submit">Sign in</button>
+          </form>
+          <div className="card" style={{ background: "var(--accent-soft)" }}>
             <strong>Demo login</strong>
             <p style={{ margin: "6px 0 0" }}>Email: <code>{DEMO_EMAIL}</code><br />Password: <code>{DEMO_PASSWORD}</code></p>
           </div>
@@ -92,41 +142,134 @@ export default function AdminPage() {
   }
 
   const newOrders = orders.filter((o) => o.status === 0);
-  const selected = orders.find((o) => o.id === selectedId) ?? null;
 
   return (
     <div>
       <div className="sample-banner">SAMPLE DEMO — Adwoa&apos;s Kitchen is not a real restaurant</div>
       <main className="wrap-wide" style={{ paddingTop: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-          <div>
-            <h1 style={{ margin: "0 0 4px" }}>Orders board</h1>
-            <p className="muted" style={{ margin: 0 }}>Adwoa&apos;s Kitchen — {newOrders.length} new order{newOrders.length === 1 ? "" : "s"} waiting</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span className="logo-badge" aria-hidden="true">AK</span>
+            <div>
+              <h1 style={{ margin: 0 }}>Orders board</h1>
+              <p className="muted" style={{ margin: 0 }}>Adwoa&apos;s Kitchen — {newOrders.length} new order{newOrders.length === 1 ? "" : "s"} waiting</p>
+            </div>
           </div>
           <button className="btn-ghost" onClick={() => setLoggedIn(false)}>Sign out</button>
         </div>
 
-        <h2 style={{ fontSize: 20, margin: "24px 0 12px" }}>Incoming orders</h2>
-        {orders.length === 0 && <p className="muted">No orders yet.</p>}
-        {orders.map((order) => {
+        {/* KPI cards */}
+        <div className="kpi-grid" aria-label="Today's figures">
+          <div className="kpi-card" data-accent="true">
+            <p className="kpi-label">Orders today</p>
+            <div className="kpi-value">{kpis.total}</div>
+            <p className="kpi-sub">{kpis.newCount} new waiting</p>
+          </div>
+          <div className="kpi-card">
+            <p className="kpi-label">Revenue today</p>
+            <div className="kpi-value">{ghs(kpis.revenue)}</div>
+            <p className="kpi-sub">from today&apos;s orders</p>
+          </div>
+          <div className="kpi-card">
+            <p className="kpi-label">Average order</p>
+            <div className="kpi-value">{ghs(kpis.avg)}</div>
+            <p className="kpi-sub">today</p>
+          </div>
+          <div className="kpi-card">
+            <p className="kpi-label">Sold out dishes</p>
+            <div className="kpi-value">{soldOut.length} / {MENU.length}</div>
+            <p className="kpi-sub">on the menu</p>
+          </div>
+        </div>
+
+        {/* Simple chart: orders by status + delivery vs pickup */}
+        <div className="card" aria-label="Orders by status">
+          <h2 style={{ margin: "0 0 4px", fontSize: 18, fontFamily: "var(--font-body)" }}>Orders by status</h2>
+          <p className="muted" style={{ margin: "0 0 8px" }}>
+            Delivery {byFulfilment.delivery.n} orders ({ghs(byFulfilment.delivery.revenue)}) · Pickup {byFulfilment.pickup.n} orders ({ghs(byFulfilment.pickup.revenue)})
+          </p>
+          <div className="chart">
+            {["Received", "Preparing", "On its way / Ready", "Delivered / Collected"].map((label, i) => (
+              <div key={label} className="chart-col">
+                <span className="chart-count">{byStatus.counts[i]}</span>
+                <div
+                  className="chart-bar"
+                  data-dim={byStatus.counts[i] === 0}
+                  style={{ height: `${Math.max(5, (byStatus.counts[i] / byStatus.max) * 100)}%` }}
+                  role="img"
+                  aria-label={`${label}: ${byStatus.counts[i]} orders`}
+                />
+                <span className="chart-label">{label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <h2 style={{ fontSize: 20, margin: "24px 0 0" }}>Incoming orders</h2>
+
+        {/* Filters */}
+        <div className="filter-bar" role="search" aria-label="Filter orders">
+          <div className="field">
+            <label htmlFor="order-search">Search by name, order number or phone</label>
+            <input
+              id="order-search"
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="e.g. Ama, AK-1001, 024…"
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="status-filter">Status</label>
+            <select id="status-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
+              <option value="all">All statuses</option>
+              <option value="0">Received</option>
+              <option value="1">Preparing</option>
+              <option value="2">On its way / Ready</option>
+              <option value="3">Delivered / Collected</option>
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="fulfilment-filter">Fulfilment</label>
+            <select id="fulfilment-filter" value={fulfilmentFilter} onChange={(e) => setFulfilmentFilter(e.target.value as FulfilmentFilter)}>
+              <option value="all">Delivery + pickup</option>
+              <option value="delivery">Delivery only</option>
+              <option value="pickup">Pickup only</option>
+            </select>
+          </div>
+        </div>
+        <p className="muted" aria-live="polite">
+          Showing {filtered.length} of {orders.length} orders.
+        </p>
+
+        {filtered.length === 0 && (
+          <div className="card">
+            <p style={{ margin: 0 }}>No orders match these filters. Clear the search or choose a different status.</p>
+          </div>
+        )}
+        {filtered.map((order) => {
           const labels = statusLabels(order);
           const isNew = order.status === 0;
           return (
             <div
               key={order.id}
-              className="card"
-              style={{
-                borderColor: isNew ? "var(--accent)" : "var(--line)",
-                borderWidth: isNew ? 2 : 1,
-                background: isNew ? "#fff6ef" : "#fff",
-                cursor: "pointer",
-              }}
+              className="card order-card"
+              data-new={isNew}
               onClick={() => setSelectedId(selectedId === order.id ? null : order.id)}
+              role="button"
+              tabIndex={0}
+              aria-expanded={selectedId === order.id}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setSelectedId(selectedId === order.id ? null : order.id);
+                }
+              }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
                 <div>
                   <strong style={{ fontSize: 17 }}>{order.id}</strong>
-                  {isNew && <span style={{ marginLeft: 8, background: "var(--accent)", color: "#fff", fontSize: 11, fontWeight: 800, padding: "3px 8px", borderRadius: 999 }}>NEW</span>}
+                  {isNew && <span className="badge-new">NEW</span>}
                   {order.isSample && <span className="muted" style={{ marginLeft: 8, fontSize: 12 }}>sample</span>}
                   <div style={{ marginTop: 4 }}>
                     {order.customerName} · {order.phone}
@@ -184,12 +327,13 @@ export default function AdminPage() {
               <div>
                 <strong style={{ textDecoration: isOut ? "line-through" : "none" }}>{dish.name}</strong>
                 <span className="muted" style={{ marginLeft: 8 }}>{dish.category} · {ghs(dish.price)}</span>
-                {isOut && <span style={{ marginLeft: 8, background: "#2b2118", color: "#fff", fontSize: 11, fontWeight: 700, padding: "3px 8px", borderRadius: 999 }}>SOLD OUT</span>}
+                {isOut && <span className="badge-soldout">SOLD OUT</span>}
               </div>
               <button
                 className="btn-ghost btn-small"
-                style={isOut ? { borderColor: "var(--accent)", color: "var(--accent-dark)" } : undefined}
+                style={isOut ? { borderColor: "var(--accent-strong)", color: "var(--accent-dark)" } : undefined}
                 onClick={() => toggleSoldOut(dish.id)}
+                aria-pressed={isOut}
               >
                 {isOut ? "Back on menu" : "Mark sold out"}
               </button>

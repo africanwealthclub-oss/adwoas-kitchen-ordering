@@ -43,8 +43,12 @@ export default function CustomerPage() {
     <div>
       <div className="sample-banner">SAMPLE DEMO — Adwoa&apos;s Kitchen is not a real restaurant</div>
       <main className="wrap" style={{ paddingTop: 24 }}>
-        <h1 style={{ margin: "0 0 4px" }}>My orders</h1>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span className="logo-badge" aria-hidden="true">AK</span>
+          <h1 style={{ margin: 0 }}>My orders</h1>
+        </div>
         <p className="muted">Live status of your orders from this browser — demo only, stored locally.</p>
+        <p><a href="/">← Back to menu</a></p>
 
         {orders.length === 0 && (
           <div className="card">

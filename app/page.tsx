@@ -22,6 +22,9 @@ import StatusTracker from "@/components/StatusTracker";
 
 type View = "menu" | "checkout" | "confirmation";
 
+const HERO_PHOTO =
+  "https://images.pexels.com/photos/13994299/pexels-photo-13994299.jpeg?auto=compress&cs=tinysrgb&w=1600";
+
 export default function Home() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [soldOut, setSoldOut] = useState<string[]>([]);
@@ -44,6 +47,8 @@ export default function Home() {
   const [placing, setPlacing] = useState(false);
 
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  const lastFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     setSoldOut(loadSoldOut());
@@ -73,6 +78,40 @@ export default function Home() {
       /* ignore */
     }
   }, [cart]);
+
+  /* Modal behaviour: lock body scroll, focus the panel, Esc closes checkout,
+     Tab cycles inside the panel. */
+  useEffect(() => {
+    if (view === "menu") return;
+    lastFocusRef.current = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = "hidden";
+    modalRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && view === "checkout") setView("menu");
+      if (e.key !== "Tab" || !modalRef.current) return;
+      const focusable = Array.from(
+        modalRef.current.querySelectorAll<HTMLElement>(
+          "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
+        )
+      ).filter((el) => !el.hasAttribute("disabled"));
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      document.removeEventListener("keydown", onKey);
+      lastFocusRef.current?.focus();
+    };
+  }, [view]);
 
   const visibleMenu = useMemo(
     () => MENU.filter((d) => !soldOut.includes(d.id)),
@@ -167,310 +206,82 @@ export default function Home() {
       }
       setPlacing(false);
       setView("confirmation");
-      window.scrollTo({ top: 0 });
     }, 900);
+  }
+
+  function closeModal() {
+    setView("menu");
+  }
+
+  function closeConfirmation() {
+    setView("menu");
+    setPlacedOrder(null);
+    setLiveOrder(null);
+    window.scrollTo({ top: 0 });
   }
 
   const displayOrder = liveOrder ?? placedOrder;
 
-  /* ---------------- Confirmation ---------------- */
-  if (view === "confirmation" && displayOrder) {
-    return (
-      <div>
-        <div className="sample-banner">SAMPLE DEMO — Adwoa&apos;s Kitchen is not a real restaurant</div>
-        <main className="wrap" style={{ paddingTop: 24 }}>
-          <div style={{ textAlign: "center", marginBottom: 20 }}>
-            <div style={{ fontSize: 52, lineHeight: 1 }}>✓</div>
-            <h1 style={{ margin: "8px 0 4px" }}>Order confirmed</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              {displayOrder.payment === "cash"
-                ? "Pay cash when your food arrives."
-                : displayOrder.payment === "momo"
-                  ? `Paid with Mobile Money (${displayOrder.momoNumber}).`
-                  : "Paid by card."}
-            </p>
-          </div>
-
-          <div className="card" style={{ textAlign: "center" }}>
-            <div className="muted" style={{ fontSize: 13 }}>Your order number</div>
-            <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: 1 }}>{displayOrder.id}</div>
-            <div className="muted">
-              {displayOrder.fulfilment === "delivery"
-                ? `Delivering to ${displayOrder.address}, ${displayOrder.area} — about 45–60 minutes`
-                : `Pickup at ${displayOrder.pickupTime} — Adwoa's Kitchen, Osu, Accra`}
-            </div>
-          </div>
-
-          <div className="card">
-            <h2 style={{ margin: "0 0 14px", fontSize: 18 }}>Order status — live</h2>
-            <StatusTracker order={displayOrder} />
-          </div>
-
-          <div className="card">
-            <h2 style={{ margin: "0 0 10px", fontSize: 18 }}>Your order</h2>
-            {displayOrder.items.map((item) => {
-              const dish = MENU.find((d) => d.id === item.dishId);
-              if (!dish) return null;
-              return (
-                <div key={item.dishId} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0" }}>
-                  <div>
-                    {item.qty} × {dish.name}
-                    {item.note && <div className="muted" style={{ fontSize: 13 }}>Note: {item.note}</div>}
-                  </div>
-                  <div className="price">{ghs(dish.price * item.qty)}</div>
-                </div>
-              );
-            })}
-            <hr style={{ border: "none", borderTop: "1px solid var(--line)" }} />
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span className="muted">Delivery</span>
-              <span>{displayOrder.deliveryFee === 0 ? "Free" : ghs(displayOrder.deliveryFee)}</span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
-              <strong>Total paid</strong>
-              <strong className="price">{ghs(displayOrder.total)}</strong>
-            </div>
-          </div>
-
-          <button
-            className="btn"
-            onClick={() => {
-              setView("menu");
-              setPlacedOrder(null);
-              setLiveOrder(null);
-              window.scrollTo({ top: 0 });
-            }}
-          >
-            Back to menu
-          </button>
-          <p className="muted" style={{ textAlign: "center", marginTop: 14 }}>
-            We will call {displayOrder.phone} if anything changes. Track this order anytime in My orders.
-          </p>
-        </main>
-      </div>
-    );
-  }
-
-  /* ---------------- Checkout ---------------- */
-  if (view === "checkout") {
-    return (
-      <div>
-        <div className="sample-banner">SAMPLE DEMO — Adwoa&apos;s Kitchen is not a real restaurant</div>
-        <main className="wrap" style={{ paddingTop: 24 }}>
-          <button className="btn-ghost" onClick={() => setView("menu")}>← Back to menu</button>
-          <h1 style={{ margin: "18px 0 4px" }}>Checkout</h1>
-          <p className="muted" style={{ marginTop: 0 }}>No account needed — just your name and phone.</p>
-
-          <div className="card">
-            <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>Delivery or pickup?</h2>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button
-                className="btn-ghost"
-                style={{ flex: 1, borderColor: fulfilment === "delivery" ? "var(--accent)" : "var(--line)", background: fulfilment === "delivery" ? "#fff1e8" : "#fff" }}
-                onClick={() => setFulfilment("delivery")}
-              >
-                Delivery · {ghs(DELIVERY_FEE)}
-              </button>
-              <button
-                className="btn-ghost"
-                style={{ flex: 1, borderColor: fulfilment === "pickup" ? "var(--accent)" : "var(--line)", background: fulfilment === "pickup" ? "#fff1e8" : "#fff" }}
-                onClick={() => setFulfilment("pickup")}
-              >
-                Pickup · Free
-              </button>
-            </div>
-            {fulfilment === "delivery" ? (
-              <>
-                <div className="field" style={{ marginTop: 14 }}>
-                  <label htmlFor="address">Delivery address</label>
-                  <input id="address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="House number, street, area" />
-                </div>
-                <div className="field">
-                  <label htmlFor="area">Delivery area</label>
-                  <select id="area" value={area} onChange={(e) => setArea(e.target.value)}>
-                    {DELIVERY_AREAS.map((a) => (
-                      <option key={a} value={a}>{a}</option>
-                    ))}
-                  </select>
-                  <div className="muted" style={{ marginTop: 6 }}>We deliver across Osu, East Legon, Airport City, Labone, Cantonments, Dzorwulu and Kokomlemle.</div>
-                </div>
-              </>
-            ) : (
-              <div className="field" style={{ marginTop: 14 }}>
-                <label htmlFor="pickupTime">Pickup time slot</label>
-                <select id="pickupTime" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)}>
-                  {PICKUP_SLOTS.map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
-                <div className="muted" style={{ marginTop: 6 }}>Collect from Adwoa&apos;s Kitchen, Osu, Accra. Ready in about 25 minutes.</div>
-              </div>
-            )}
-          </div>
-
-          <div className="card">
-            <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>Your details</h2>
-            <div className="field">
-              <label htmlFor="name">Your name</label>
-              <input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ama Serwaa" autoComplete="name" />
-            </div>
-            <div className="field">
-              <label htmlFor="phone">Phone number</label>
-              <input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 024 000 0000" inputMode="tel" autoComplete="tel" />
-            </div>
-          </div>
-
-          <div className="card">
-            <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>How do you want to pay?</h2>
-            {(
-              [
-                { id: "momo", title: "Mobile Money", sub: "MTN MoMo, Vodafone Cash, AirtelTigo Money — pay now" },
-                { id: "card", title: "Card", sub: "Visa or Mastercard — pay now" },
-                { id: "cash", title: "Cash on delivery", sub: "Pay cash when your food arrives (delivery) or at pickup" },
-              ] as const
-            ).map((opt) => (
-              <label
-                key={opt.id}
-                style={{
-                  display: "flex", gap: 10, alignItems: "flex-start",
-                  border: payment === opt.id ? "2px solid var(--accent)" : "1.5px solid var(--line)",
-                  borderRadius: 12, padding: 12, marginBottom: 8, cursor: "pointer",
-                  background: payment === opt.id ? "#fff1e8" : "#fff",
-                }}
-              >
-                <input type="radio" name="payment" checked={payment === opt.id} onChange={() => setPayment(opt.id)} style={{ marginTop: 4 }} />
-                <span>
-                  <strong>{opt.title}</strong>
-                  <span className="muted" style={{ display: "block", fontSize: 13 }}>{opt.sub}</span>
-                </span>
-              </label>
-            ))}
-            {payment === "momo" && (
-              <div className="field" style={{ marginTop: 6 }}>
-                <label htmlFor="momo">Mobile Money number</label>
-                <input id="momo" value={momoNumber} onChange={(e) => setMomoNumber(e.target.value)} placeholder="e.g. 024 000 0000" inputMode="tel" />
-                <div className="muted" style={{ marginTop: 6 }}>Demo only — no real payment is taken.</div>
-              </div>
-            )}
-            {payment === "card" && <p className="muted">Demo only — no real payment is taken. Card details are not collected in this demo.</p>}
-          </div>
-
-          <div className="card">
-            <h2 style={{ margin: "0 0 10px", fontSize: 18 }}>Order summary</h2>
-            {cart.map((item) => {
-              const dish = MENU.find((d) => d.id === item.dishId);
-              if (!dish) return null;
-              return (
-                <div key={item.dishId} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0" }}>
-                  <div>
-                    {item.qty} × {dish.name}
-                    {item.note && <div className="muted" style={{ fontSize: 13 }}>Note: {item.note}</div>}
-                  </div>
-                  <div>{ghs(dish.price * item.qty)}</div>
-                </div>
-              );
-            })}
-            <hr style={{ border: "none", borderTop: "1px solid var(--line)" }} />
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span className="muted">Subtotal</span><span>{ghs(subtotal)}</span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-              <span className="muted">{fulfilment === "delivery" ? "Delivery" : "Pickup"}</span>
-              <span>{deliveryFee === 0 ? "Free" : ghs(deliveryFee)}</span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8 }}>
-              <strong>Total</strong><strong className="price">{ghs(total)}</strong>
-            </div>
-            <p className="muted" style={{ marginBottom: 0 }}>
-              Estimated time: {fulfilment === "delivery" ? "45–60 minutes" : "about 25 minutes"}.
-            </p>
-          </div>
-
-          {formError && (
-            <div className="card" style={{ borderColor: "#c0392b", background: "#fdecea" }}>{formError}</div>
-          )}
-          <button className="btn" onClick={placeOrder} disabled={placing || cart.length === 0}>
-            {placing ? "Placing your order…" : `Confirm order · ${ghs(total)}`}
-          </button>
-          <p className="muted" style={{ textAlign: "center" }}>Demo checkout — no real payment is taken and no food is actually ordered.</p>
-        </main>
-      </div>
-    );
-  }
-
-  /* ---------------- Menu ---------------- */
   return (
     <div>
+      <a className="skip-link" href="#menu">Skip to menu</a>
       <div className="sample-banner">SAMPLE DEMO — Adwoa&apos;s Kitchen is not a real restaurant</div>
 
-      {/* Hero */}
-      <header
-        style={{
-          background: "linear-gradient(135deg,#e96832 0%,#f2a35e 55%,#f6c177 100%)",
-          color: "#fff",
-          padding: "36px 16px 28px",
-        }}
-      >
-        <div style={{ maxWidth: 720, margin: "0 auto" }}>
-          <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", opacity: 0.9 }}>
-            Ghanaian + Continental · Osu, Accra
-          </div>
-          <h1 style={{ fontSize: 40, margin: "10px 0 8px", lineHeight: 1.1 }}>Adwoa&apos;s Kitchen</h1>
-          <p style={{ margin: "0 0 18px", fontSize: 17, opacity: 0.95 }}>
-            Jollof, banku &amp; tilapia, grills and fresh juices — order online, pay with Mobile Money, and track your food live.
-          </p>
-          <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-            <button
-              className="btn-ghost"
-              style={{ flex: 1, borderColor: fulfilment === "delivery" ? "#fff" : "rgba(255,255,255,0.6)", background: fulfilment === "delivery" ? "#fff" : "transparent", color: fulfilment === "delivery" ? "#2b2118" : "#fff" }}
-              onClick={() => setFulfilment("delivery")}
-            >
-              Delivery
+      {/* Header: logo mark + short wordmark only */}
+      <header className="site-header">
+        <div className="site-header-inner">
+          <a href="/" aria-label="Adwoa's Kitchen — home" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
+            <span className="logo-badge" aria-hidden="true">AK</span>
+            <span className="logo-wordmark">Adwoa&apos;s<small>Osu · Accra</small></span>
+          </a>
+          <span className="header-spacer" />
+          <a className="header-link" href="/customer">My orders</a>
+          {cartCount > 0 && (
+            <button className="btn-ghost btn-small" onClick={() => setView("checkout")} aria-label={`View order, ${cartCount} items, ${ghs(total)}`}>
+              Order · {ghs(total)}
             </button>
-            <button
-              className="btn-ghost"
-              style={{ flex: 1, borderColor: fulfilment === "pickup" ? "#fff" : "rgba(255,255,255,0.6)", background: fulfilment === "pickup" ? "#fff" : "transparent", color: fulfilment === "pickup" ? "#2b2118" : "#fff" }}
-              onClick={() => setFulfilment("pickup")}
-            >
-              Pickup
-            </button>
-          </div>
-          <button
-            className="btn"
-            style={{ background: "#2b2118" }}
-            onClick={() => jumpTo("Breakfast")}
-          >
-            Order online
-          </button>
-          <p style={{ fontSize: 13, margin: "10px 0 0", opacity: 0.9 }}>
-            Open today 8:00 – 21:00 · Delivery 45–60 min · Pickup about 25 min
-          </p>
+          )}
         </div>
       </header>
 
+      {/* Hero: real photo, benefit headline */}
+      <section className="hero" aria-labelledby="hero-heading">
+        <img className="hero-photo" src={HERO_PHOTO} alt="" />
+        <div className="hero-overlay" aria-hidden="true" />
+        <div className="hero-inner">
+          <div className="hero-eyebrow">Ghanaian + Continental · Osu, Accra</div>
+          <h1 id="hero-heading">Good food, from our kitchen to your door.</h1>
+          <p>
+            Jollof, banku &amp; tilapia, grills and fresh juices — order online, pay with
+            Mobile Money, and track your food live.
+          </p>
+          <div className="hero-toggle" role="group" aria-label="Delivery or pickup">
+            <button type="button" aria-pressed={fulfilment === "delivery"} onClick={() => setFulfilment("delivery")}>
+              Delivery · {ghs(DELIVERY_FEE)}
+            </button>
+            <button type="button" aria-pressed={fulfilment === "pickup"} onClick={() => setFulfilment("pickup")}>
+              Pickup · Free
+            </button>
+          </div>
+          <button className="btn btn-dark" style={{ maxWidth: 260 }} onClick={() => jumpTo("Breakfast")}>
+            Order online
+          </button>
+          <p className="hero-meta">
+            Adwoa&apos;s Kitchen — open today 8:00 – 21:00 · Delivery 45–60 min · Pickup about 25 min
+          </p>
+        </div>
+      </section>
+
       {/* Sticky category tabs */}
-      <div
-        style={{
-          position: "sticky", top: 0, zIndex: 20,
-          background: "var(--cream)", padding: "10px 0",
-          borderBottom: "1px solid var(--line)",
-        }}
-      >
-        <div style={{ maxWidth: 720, margin: "0 auto", padding: "0 16px", display: "flex", gap: 8, overflowX: "auto" }}>
+      <div className="sticky-tabs">
+        <div className="tabs-inner" role="group" aria-label="Menu categories">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
+              type="button"
+              className="tab-pill"
+              aria-pressed={category === cat}
               onClick={() => jumpTo(cat)}
-              style={{
-                flexShrink: 0,
-                padding: "9px 16px",
-                borderRadius: 999,
-                border: category === cat ? "none" : "1.5px solid var(--line)",
-                background: category === cat ? "var(--accent)" : "#fff",
-                color: category === cat ? "#fff" : "var(--ink)",
-                fontWeight: 700,
-                fontSize: 14,
-              }}
             >
               {cat}
             </button>
@@ -478,7 +289,7 @@ export default function Home() {
         </div>
       </div>
 
-      <main className="wrap" style={{ paddingTop: 20 }}>
+      <main className="menu-wrap" id="menu" style={{ paddingTop: 20 }}>
         {CATEGORIES.map((cat) => {
           const dishes = visibleMenu.filter((d) => d.category === cat);
           if (dishes.length === 0) return null;
@@ -488,62 +299,76 @@ export default function Home() {
               ref={(el) => {
                 sectionRefs.current[cat] = el;
               }}
-              style={{ scrollMarginTop: 70, marginBottom: 8 }}
+              style={{ scrollMarginTop: 130, marginBottom: 8 }}
+              aria-labelledby={`cat-${cat}`}
             >
-              <h2 style={{ fontSize: 22, margin: "18px 0 12px" }}>{cat}</h2>
-              {dishes.map((dish) => {
-                const qty = qtyOf(dish.id);
-                return (
-                  <article key={dish.id} className="card" style={{ padding: 0, overflow: "hidden" }}>
-                    <div className="dish-tile" style={{ background: dish.gradient }}>
-                      {dish.tag && <span className="tag">{dish.tag}</span>}
-                      <span className="dish-initial">{dish.name.charAt(0)}</span>
-                    </div>
-                    <div style={{ padding: 14 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
-                        <h3 style={{ margin: 0, fontSize: 17 }}>{dish.name}</h3>
-                        <span className="price" style={{ whiteSpace: "nowrap" }}>{ghs(dish.price)}</span>
+              <h2 id={`cat-${cat}`} style={{ fontSize: 26, margin: "18px 0 14px" }}>{cat}</h2>
+              <div className="dish-grid">
+                {dishes.map((dish, idx) => {
+                  const qty = qtyOf(dish.id);
+                  return (
+                    <article
+                      key={dish.id}
+                      className="dish-card"
+                      style={{ "--d": `${Math.min(idx, 8) * 60}ms` } as React.CSSProperties}
+                    >
+                      <div className="dish-photo" style={{ background: dish.gradient }}>
+                        <img src={dish.photo} alt={dish.name} loading="lazy" width={800} height={600} />
+                        {dish.tag && <span className="tag">{dish.tag}</span>}
                       </div>
-                      <p className="muted" style={{ margin: "6px 0 12px" }}>{dish.desc}</p>
-                      {qty === 0 ? (
-                        <button className="btn" onClick={() => addDish(dish)}>+ Add</button>
-                      ) : (
-                        <div>
-                          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
-                            <button className="btn-ghost" style={{ width: 44, padding: "8px 0", fontSize: 18 }} onClick={() => changeQty(dish.id, -1)} aria-label="Remove one">−</button>
-                            <strong style={{ fontSize: 18, minWidth: 24, textAlign: "center" }}>{qty}</strong>
-                            <button className="btn-ghost" style={{ width: 44, padding: "8px 0", fontSize: 18 }} onClick={() => changeQty(dish.id, 1)} aria-label="Add one">+</button>
-                            <span className="price" style={{ marginLeft: "auto" }}>{ghs(dish.price * qty)}</span>
-                          </div>
-                          {showNoteFor === dish.id ? (
-                            <input
-                              value={noteOf(dish.id)}
-                              onChange={(e) => setNote(dish.id, e.target.value)}
-                              placeholder='Note, e.g. "no pepper", "extra plantain"'
-                              style={{ width: "100%", padding: 10, border: "1.5px solid var(--line)", borderRadius: 10, background: "#fff" }}
-                              autoFocus
-                            />
-                          ) : (
-                            <button
-                              className="btn-ghost btn-small"
-                              onClick={() => setShowNoteFor(dish.id)}
-                            >
-                              {noteOf(dish.id) ? `Note: ${noteOf(dish.id)} — edit` : "+ Add a note (e.g. no pepper)"}
+                      <div className="dish-body">
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                          <h3>{dish.name}</h3>
+                          <span className="price" style={{ whiteSpace: "nowrap" }}>{ghs(dish.price)}</span>
+                        </div>
+                        <p className="muted dish-desc">{dish.desc}</p>
+                        <div className="dish-actions">
+                          {qty === 0 ? (
+                            <button className="btn" onClick={() => addDish(dish)} aria-label={`Add ${dish.name} to order`}>
+                              + Add
                             </button>
+                          ) : (
+                            <div>
+                              <div className="qty-row">
+                                <button className="btn-ghost qty-btn" onClick={() => changeQty(dish.id, -1)} aria-label={`Remove one ${dish.name}`}>−</button>
+                                <strong className="qty-count" aria-live="polite" aria-label={`${qty} in order`}>{qty}</strong>
+                                <button className="btn-ghost qty-btn" onClick={() => changeQty(dish.id, 1)} aria-label={`Add one more ${dish.name}`}>+</button>
+                                <span className="price" style={{ marginLeft: "auto" }}>{ghs(dish.price * qty)}</span>
+                              </div>
+                              {showNoteFor === dish.id ? (
+                                <label style={{ display: "block" }}>
+                                  <span className="muted" style={{ fontSize: 13 }}>Note for the kitchen</span>
+                                  <input
+                                    value={noteOf(dish.id)}
+                                    onChange={(e) => setNote(dish.id, e.target.value)}
+                                    placeholder='e.g. "no pepper", "extra plantain"'
+                                    style={{ width: "100%", padding: 10, border: "1.5px solid var(--line)", borderRadius: 10, background: "#fff", marginTop: 4 }}
+                                    autoFocus
+                                  />
+                                </label>
+                              ) : (
+                                <button
+                                  className="btn-ghost btn-small"
+                                  onClick={() => setShowNoteFor(dish.id)}
+                                >
+                                  {noteOf(dish.id) ? `Note: ${noteOf(dish.id)} — edit` : "+ Add a note (e.g. no pepper)"}
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             </section>
           );
         })}
 
         {soldOutDishes.length > 0 && (
-          <section>
-            <h2 style={{ fontSize: 18, margin: "24px 0 10px" }}>Sold out today</h2>
+          <section aria-labelledby="soldout-heading">
+            <h2 id="soldout-heading" style={{ fontSize: 20, margin: "24px 0 10px" }}>Sold out today</h2>
             <p className="muted">These dishes are sold out and cannot be ordered right now.</p>
             {soldOutDishes.map((dish) => (
               <div key={dish.id} className="card" style={{ opacity: 0.6 }}>
@@ -565,23 +390,249 @@ export default function Home() {
       </main>
 
       {/* Fixed cart bar */}
-      {cartCount > 0 && (
-        <div
-          style={{
-            position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 30,
-            background: "#fff", borderTop: "1px solid var(--line)",
-            boxShadow: "0 -4px 16px rgba(0,0,0,0.08)",
-            padding: "12px 16px calc(12px + env(safe-area-inset-bottom))",
-          }}
-        >
-          <div style={{ maxWidth: 720, margin: "0 auto", display: "flex", alignItems: "center", gap: 12 }}>
+      {cartCount > 0 && view === "menu" && (
+        <div className="cart-bar">
+          <div className="cart-bar-inner">
             <div>
-              <div style={{ fontWeight: 800 }}>{cartCount} item{cartCount > 1 ? "s" : ""}</div>
+              <div style={{ fontWeight: 800 }}>
+                <span key={cartCount} className="cart-count">{cartCount} item{cartCount > 1 ? "s" : ""}</span>
+              </div>
               <div className="price">{ghs(total)}</div>
             </div>
-            <button className="btn" style={{ flex: 1 }} onClick={() => { setView("checkout"); window.scrollTo({ top: 0 }); }}>
+            <button className="btn" style={{ flex: 1 }} onClick={() => setView("checkout")}>
               View order · {fulfilment === "delivery" ? "Delivery" : "Pickup"}
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* ---------------- Checkout modal (popup, never a page) ---------------- */}
+      {view === "checkout" && (
+        <div
+          className="modal-backdrop"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeModal();
+          }}
+        >
+          <div
+            className="modal-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="checkout-heading"
+            ref={modalRef}
+            tabIndex={-1}
+          >
+            <div className="modal-head">
+              <div>
+                <div className="modal-steps">CHECKOUT</div>
+                <h2 id="checkout-heading">Your order</h2>
+                <p className="muted" style={{ margin: "4px 0 0" }}>No account needed — just your name and phone.</p>
+              </div>
+              <button type="button" className="modal-close" onClick={closeModal} aria-label="Close checkout">×</button>
+            </div>
+
+            <div className="card" style={{ marginTop: 16 }}>
+              <h3 style={{ margin: "0 0 12px", fontSize: 18, fontFamily: "var(--font-body)" }}>Delivery or pickup?</h3>
+              <div style={{ display: "flex", gap: 8 }} role="group" aria-label="Delivery or pickup">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ flex: 1, borderColor: fulfilment === "delivery" ? "var(--accent-strong)" : "var(--line)", background: fulfilment === "delivery" ? "var(--accent-soft)" : "#fff" }}
+                  aria-pressed={fulfilment === "delivery"}
+                  onClick={() => setFulfilment("delivery")}
+                >
+                  Delivery · {ghs(DELIVERY_FEE)}
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ flex: 1, borderColor: fulfilment === "pickup" ? "var(--accent-strong)" : "var(--line)", background: fulfilment === "pickup" ? "var(--accent-soft)" : "#fff" }}
+                  aria-pressed={fulfilment === "pickup"}
+                  onClick={() => setFulfilment("pickup")}
+                >
+                  Pickup · Free
+                </button>
+              </div>
+              {fulfilment === "delivery" ? (
+                <>
+                  <div className="field" style={{ marginTop: 14 }}>
+                    <label htmlFor="address">Delivery address</label>
+                    <input id="address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="House number, street, area" autoComplete="street-address" />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="area">Delivery area</label>
+                    <select id="area" value={area} onChange={(e) => setArea(e.target.value)}>
+                      {DELIVERY_AREAS.map((a) => (
+                        <option key={a} value={a}>{a}</option>
+                      ))}
+                    </select>
+                    <div className="muted" style={{ marginTop: 6 }}>We deliver across Osu, East Legon, Airport City, Labone, Cantonments, Dzorwulu and Kokomlemle.</div>
+                  </div>
+                </>
+              ) : (
+                <div className="field" style={{ marginTop: 14 }}>
+                  <label htmlFor="pickupTime">Pickup time slot</label>
+                  <select id="pickupTime" value={pickupTime} onChange={(e) => setPickupTime(e.target.value)}>
+                    {PICKUP_SLOTS.map((s) => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
+                  </select>
+                  <div className="muted" style={{ marginTop: 6 }}>Collect from Adwoa&apos;s Kitchen, Osu, Accra. Ready in about 25 minutes.</div>
+                </div>
+              )}
+            </div>
+
+            <div className="card">
+              <h3 style={{ margin: "0 0 12px", fontSize: 18, fontFamily: "var(--font-body)" }}>Your details</h3>
+              <div className="field">
+                <label htmlFor="name">Your name</label>
+                <input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Ama Serwaa" autoComplete="name" />
+              </div>
+              <div className="field">
+                <label htmlFor="phone">Phone number</label>
+                <input id="phone" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 024 000 0000" inputMode="tel" autoComplete="tel" />
+              </div>
+            </div>
+
+            <div className="card">
+              <h3 style={{ margin: "0 0 12px", fontSize: 18, fontFamily: "var(--font-body)" }}>How do you want to pay?</h3>
+              {(
+                [
+                  { id: "momo", title: "Mobile Money", sub: "MTN MoMo, Vodafone Cash, AirtelTigo Money — pay now" },
+                  { id: "card", title: "Card", sub: "Visa or Mastercard — pay now" },
+                  { id: "cash", title: "Cash on delivery", sub: "Pay cash when your food arrives (delivery) or at pickup" },
+                ] as const
+              ).map((opt) => (
+                <label
+                  key={opt.id}
+                  className="pay-option"
+                >
+                  <input type="radio" name="payment" checked={payment === opt.id} onChange={() => setPayment(opt.id)} style={{ marginTop: 4 }} />
+                  <span>
+                    <strong>{opt.title}</strong>
+                    <span className="muted" style={{ display: "block", fontSize: 13 }}>{opt.sub}</span>
+                  </span>
+                </label>
+              ))}
+              {payment === "momo" && (
+                <div className="field" style={{ marginTop: 6 }}>
+                  <label htmlFor="momo">Mobile Money number</label>
+                  <input id="momo" value={momoNumber} onChange={(e) => setMomoNumber(e.target.value)} placeholder="e.g. 024 000 0000" inputMode="tel" />
+                  <div className="muted" style={{ marginTop: 6 }}>Demo only — no real payment is taken.</div>
+                </div>
+              )}
+              {payment === "card" && <p className="muted">Demo only — no real payment is taken. Card details are not collected in this demo.</p>}
+            </div>
+
+            <div className="card">
+              <h3 style={{ margin: "0 0 10px", fontSize: 18, fontFamily: "var(--font-body)" }}>Order summary</h3>
+              {cart.map((item) => {
+                const dish = MENU.find((d) => d.id === item.dishId);
+                if (!dish) return null;
+                return (
+                  <div key={item.dishId} className="summary-row">
+                    <div>
+                      {item.qty} × {dish.name}
+                      {item.note && <div className="muted" style={{ fontSize: 13 }}>Note: {item.note}</div>}
+                    </div>
+                    <div>{ghs(dish.price * item.qty)}</div>
+                  </div>
+                );
+              })}
+              <hr style={{ border: "none", borderTop: "1px solid var(--line)" }} />
+              <div className="summary-row"><span className="muted">Subtotal</span><span>{ghs(subtotal)}</span></div>
+              <div className="summary-row">
+                <span className="muted">{fulfilment === "delivery" ? "Delivery" : "Pickup"}</span>
+                <span>{deliveryFee === 0 ? "Free" : ghs(deliveryFee)}</span>
+              </div>
+              <div className="summary-row" style={{ marginTop: 4 }}>
+                <strong>Total</strong><strong className="price">{ghs(total)}</strong>
+              </div>
+              <p className="muted" style={{ marginBottom: 0 }}>
+                Estimated time: {fulfilment === "delivery" ? "45–60 minutes" : "about 25 minutes"}.
+              </p>
+            </div>
+
+            {formError && (
+              <div className="card" role="alert" style={{ borderColor: "var(--danger)", background: "var(--danger-soft)" }}>{formError}</div>
+            )}
+            <button className="btn" onClick={placeOrder} disabled={placing || cart.length === 0}>
+              {placing ? "Placing your order…" : `Confirm order · ${ghs(total)}`}
+            </button>
+            <p className="muted" style={{ textAlign: "center" }}>Demo checkout — no real payment is taken and no food is actually ordered.</p>
+          </div>
+        </div>
+      )}
+
+      {/* ---------------- Confirmation modal ---------------- */}
+      {view === "confirmation" && displayOrder && (
+        <div className="modal-backdrop">
+          <div
+            className="modal-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-heading"
+            ref={modalRef}
+            tabIndex={-1}
+          >
+            <div style={{ textAlign: "center", marginBottom: 20 }}>
+              <div className="confirm-check" aria-hidden="true">✓</div>
+              <h2 id="confirm-heading" style={{ margin: "8px 0 4px" }}>Order confirmed</h2>
+              <p className="muted" style={{ margin: 0 }}>
+                {displayOrder.payment === "cash"
+                  ? "Pay cash when your food arrives."
+                  : displayOrder.payment === "momo"
+                    ? `Paid with Mobile Money (${displayOrder.momoNumber}).`
+                    : "Paid by card."}
+              </p>
+            </div>
+
+            <div className="card" style={{ textAlign: "center" }}>
+              <div className="muted" style={{ fontSize: 13 }}>Your order number</div>
+              <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: 1 }}>{displayOrder.id}</div>
+              <div className="muted">
+                {displayOrder.fulfilment === "delivery"
+                  ? `Delivering to ${displayOrder.address}, ${displayOrder.area} — about 45–60 minutes`
+                  : `Pickup at ${displayOrder.pickupTime} — Adwoa's Kitchen, Osu, Accra`}
+              </div>
+            </div>
+
+            <div className="card">
+              <h3 style={{ margin: "0 0 14px", fontSize: 18, fontFamily: "var(--font-body)" }}>Order status — live</h3>
+              <StatusTracker order={displayOrder} />
+            </div>
+
+            <div className="card">
+              <h3 style={{ margin: "0 0 10px", fontSize: 18, fontFamily: "var(--font-body)" }}>Your order</h3>
+              {displayOrder.items.map((item) => {
+                const dish = MENU.find((d) => d.id === item.dishId);
+                if (!dish) return null;
+                return (
+                  <div key={item.dishId} className="summary-row">
+                    <div>
+                      {item.qty} × {dish.name}
+                      {item.note && <div className="muted" style={{ fontSize: 13 }}>Note: {item.note}</div>}
+                    </div>
+                    <div className="price">{ghs(dish.price * item.qty)}</div>
+                  </div>
+                );
+              })}
+              <hr style={{ border: "none", borderTop: "1px solid var(--line)" }} />
+              <div className="summary-row">
+                <span className="muted">Delivery</span>
+                <span>{displayOrder.deliveryFee === 0 ? "Free" : ghs(displayOrder.deliveryFee)}</span>
+              </div>
+              <div className="summary-row" style={{ marginTop: 6 }}>
+                <strong>Total paid</strong>
+                <strong className="price">{ghs(displayOrder.total)}</strong>
+              </div>
+            </div>
+
+            <button className="btn" onClick={closeConfirmation}>Back to menu</button>
+            <p className="muted" style={{ textAlign: "center", marginTop: 14 }}>
+              We will call {displayOrder.phone} if anything changes.{" "}
+              <a href="/customer">Track this order anytime in My orders.</a>
+            </p>
           </div>
         </div>
       )}
