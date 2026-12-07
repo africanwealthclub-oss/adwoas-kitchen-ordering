@@ -357,7 +357,7 @@ input, select, textarea { font-family: inherit; font-size: 16px; }
 }
 .newsletter-form { display: flex; gap: 10px; flex: 1; min-width: 260px; }
 .newsletter-form input {
-  flex: 1; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+  flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
 }
 
 /* ---------- footer ---------- */
